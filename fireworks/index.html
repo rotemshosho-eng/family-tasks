@@ -46,7 +46,7 @@ for(const p of finaleDots){p.x+=(p.tx-p.x)*.035;p.y+=(p.ty-p.y)*.035;g.fillStyle
 requestAnimationFrame(loop)}
 const target=new Date(2027,0,1).getTime();let armed=Date.now()<target;
 function tick(){const s=Math.max(0,Math.ceil((target-Date.now())/1000)),z=n=>String(n).padStart(2,'0');$('count').textContent=s?`${z(s/3600|0)}:${z(s/60%60|0)}:${z(s%60)}`:'2027';if(!s&&armed){armed=false;finale=0;show()}}
-$('test').onclick=show;
+$('test').hidden=!new URLSearchParams(location.search).has('me');$('test').onclick=show;
 $('snd').onclick=()=>{if(ac){ac.close();ac=null;$('snd').textContent='🔇 צליל'}else{ac=new(window.AudioContext||window.webkitAudioContext)();$('snd').textContent='🔊 צליל';sound()}};
 $('clear').onclick=()=>{strokes=[];parts=[];a.clearRect(0,0,W,H)};
 $('save').onclick=()=>{const o=document.createElement('canvas');o.width=art.width;o.height=art.height;const x=o.getContext('2d');x.fillStyle='#070817';x.fillRect(0,0,o.width,o.height);x.drawImage(art,0,0);$('shot').querySelector('img').src=o.toDataURL();$('shot').style.display='flex'};
