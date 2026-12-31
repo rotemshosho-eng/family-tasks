@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>זיקוקים 2027</title>
+<meta name="claude:search" content="דף ציור בזיקוקים לשנת 2027. מציירים באצבע או בעכבר על שמי לילה, הקווים מתפוצצים לזיקוקים, ובסוף ספירה לאחור נוצר הכיתוב 2027. לוח ציור חגיגי לראש השנה האזרחי.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#070817;color:#fff;font-family:system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+header{position:fixed;top:14px;left:0;right:0;text-align:center;pointer-events:none}
+#count{font-size:34px;font-weight:700;direction:ltr;font-variant-numeric:tabular-nums}
+#hint{font-size:14px;opacity:.7}
+nav{position:fixed;bottom:16px;left:0;right:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+button{font:inherit;font-size:15px;color:#fff;background:#ffffff1c;border:1px solid #ffffff44;border-radius:99px;padding:10px 16px}
+#shot{position:fixed;inset:0;background:#000d;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#shot img{max-width:92%;max-height:72%;border-radius:12px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header><div id="count"></div><div id="hint">ציירו קו ושחררו</div></header>
+<nav><button id="test">ניסוי חצות</button><button id="snd">🔇 צליל</button><button id="save">שמירה</button><button id="clear">ניקוי</button></nav>
+<div id="shot"><img alt="הציור שלך"><div>לחיצה ארוכה על התמונה לשמירה</div><button id="close">סגירה</button></div>
+<script>
+const $=id=>document.getElementById(id),c=$('c'),g=c.getContext('2d'),art=document.createElement('canvas'),a=art.getContext('2d');
+let W,H,parts=[],strokes=[],cur={},ac=null,finale=0;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;for(const k of[c,art]){k.width=W*d;k.height=H*d;k.getContext('2d').setTransform(d,0,0,d,0,0)}strokes.forEach(paint)}
+function paint(s){a.strokeStyle=`hsl(${s.h} 100% 65%)`;a.lineWidth=3;a.lineCap=a.lineJoin='round';a.shadowColor=a.strokeStyle;a.shadowBlur=10;a.beginPath();s.p.forEach((p,i)=>i?a.lineTo(p[0],p[1]):a.moveTo(p[0],p[1]));if(s.p.length==1)a.lineTo(s.p[0][0]+.1,s.p[0][1]);a.stroke()}
+function boom(x,y,h,n){for(let i=0;i<n&&parts.length<2600;i++){const t=Math.random()*6.283,v=Math.random()*3.4+.4;parts.push({x,y,vx:Math.cos(t)*v,vy:Math.sin(t)*v,h:h+Math.random()*30-15,l:1,d:.01+Math.random()*.012})}sound()}
+let last=0;
+function sound(){if(!ac||ac.currentTime-last<.09)return;last=ac.currentTime;const len=ac.sampleRate*.5,b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=700+Math.random()*900;v.gain.value=.25;s.connect(f).connect(v).connect(ac.destination);s.start()}
+function explode(s){const step=Math.max(1,Math.floor(s.p.length/9));s.p.filter((_,i)=>i%step==0).forEach((p,i)=>setTimeout(()=>boom(p[0],p[1],s.h,42),350+i*90))}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);cur[e.pointerId]={h:Math.random()*360,p:[[e.clientX,e.clientY]]};paint(cur[e.pointerId])};
+c.onpointermove=e=>{const s=cur[e.pointerId];if(!s)return;const q=s.p[s.p.length-1];if(Math.hypot(e.clientX-q[0],e.clientY-q[1])<6)return;s.p.push([e.clientX,e.clientY]);paint({h:s.h,p:[q,[e.clientX,e.clientY]]})};
+c.onpointerup=c.onpointercancel=e=>{const s=cur[e.pointerId];if(!s)return;delete cur[e.pointerId];strokes.push(s);explode(s)};
+function targets(){const o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d');x.font=`900 ${Math.min(W*.36,H*.4)}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('2027',W/2,H/2);const d=x.getImageData(0,0,W,H).data,r=[],s=Math.max(4,Math.round(W/130));for(let j=0;j<H;j+=s)for(let i=0;i<W;i+=s)if(d[(j*W+i)*4+3]>128)r.push([i,j]);return r}
+function show(){if(finale)return;const src=strokes.flatMap(s=>s.p.map(p=>[p[0],p[1],s.h]));finale=performance.now();$('hint').textContent='שנה טובה! 🎆';
+const dots=targets().map((t,i)=>{const s=src.length?src[i%src.length]:[Math.random()*W,H+20,Math.random()*360];return{x:s[0],y:s[1],tx:t[0],ty:t[1],h:s[2]}});finaleDots=dots;
+for(let i=0;i<24;i++)setTimeout(()=>boom(Math.random()*W,Math.random()*H*.65,Math.random()*360,90),i*380);
+setTimeout(()=>{finaleDots.forEach((p,i)=>i%5||boom(p.tx,p.ty,p.h,4));finaleDots=[];finale=0;$('hint').textContent='אפשר להמשיך לצייר'},11000)}
+let finaleDots=[];
+function loop(){g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);g.globalAlpha=finale?.15:1;g.drawImage(art,0,0,W,H);g.globalAlpha=1;g.globalCompositeOperation='lighter';
+parts=parts.filter(p=>p.l>0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vx*=.98;p.vy=p.vy*.98+.035;p.l-=p.d;g.strokeStyle=`hsla(${p.h},100%,66%,${Math.max(p.l,0)})`;g.lineWidth=2.2;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*3,p.y-p.vy*3);g.stroke()}
+for(const p of finaleDots){p.x+=(p.tx-p.x)*.035;p.y+=(p.ty-p.y)*.035;g.fillStyle=`hsl(${p.h} 100% ${60+Math.random()*30}%)`;g.fillRect(p.x-1.5,p.y-1.5,3,3)}
+requestAnimationFrame(loop)}
+const target=new Date(2027,0,1).getTime();let armed=Date.now()<target;
+function tick(){const s=Math.max(0,Math.ceil((target-Date.now())/1000)),z=n=>String(n).padStart(2,'0');$('count').textContent=s?`${z(s/3600|0)}:${z(s/60%60|0)}:${z(s%60)}`:'2027';if(!s&&armed){armed=false;finale=0;show()}}
+$('test').onclick=show;
+$('snd').onclick=()=>{if(ac){ac.close();ac=null;$('snd').textContent='🔇 צליל'}else{ac=new(window.AudioContext||window.webkitAudioContext)();$('snd').textContent='🔊 צליל';sound()}};
+$('clear').onclick=()=>{strokes=[];parts=[];a.clearRect(0,0,W,H)};
+$('save').onclick=()=>{const o=document.createElement('canvas');o.width=art.width;o.height=art.height;const x=o.getContext('2d');x.fillStyle='#070817';x.fillRect(0,0,o.width,o.height);x.drawImage(art,0,0);$('shot').querySelector('img').src=o.toDataURL();$('shot').style.display='flex'};
+$('close').onclick=()=>$('shot').style.display='none';
+addEventListener('resize',size);size();loop();tick();setInterval(tick,250);
+</script>
+</body>
+</html>
