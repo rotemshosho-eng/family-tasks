@@ -503,5 +503,22 @@ service cloud.firestore {
         && boundTo(request.resource.data.approvedBy)
         && get(/databases/$(database)/documents/members/$(request.resource.data.approvedBy)).data.get('role', '') == 'parent');
     }
+
+    // אתר הזיקוקים (fireworks/): כל מי שיש לו קישור מצייר; ניקוי לכולם רק למנהל, או לכולם כשהמנהל פתח את הנעילה.
+    match /fwStrokes/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['h','p','at'])
+        && request.resource.data.h is number
+        && request.resource.data.p is list && request.resource.data.p.size() <= 410
+        && request.resource.data.at == request.time;
+    }
+    match /fwState/main {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      allow create, update: if signedIn() && resource != null && resource.data.get('locked', true) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clearedAt'])
+        && request.resource.data.clearedAt == request.time;
+    }
   }
 }

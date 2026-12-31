@@ -20,9 +20,10 @@ button{font:inherit;font-size:15px;color:#fff;background:#ffffff1c;border:1px so
 <body>
 <canvas id="c"></canvas>
 <header><div id="count"></div><div id="hint">ציירו קו ושחררו</div></header>
-<nav><button id="test">ניסוי חצות</button><button id="snd">🔇 צליל</button><button id="save">שמירה</button><button id="clear">ניקוי</button></nav>
+<nav><button id="test">ניסוי חצות</button><button id="snd">🔇 צליל</button><button id="save">שמירה</button><button id="clear" hidden>ניקוי לכולם</button><button id="lock" hidden></button><button id="login" hidden>כניסת מנהל</button></nav>
 <div id="shot"><img alt="הציור שלך"><div>לחיצה ארוכה על התמונה לשמירה</div><button id="close">סגירה</button></div>
 <script>
+const net={send(){},clear(){}};
 const $=id=>document.getElementById(id),c=$('c'),g=c.getContext('2d'),art=document.createElement('canvas'),a=art.getContext('2d');
 let W,H,parts=[],strokes=[],cur={},ac=null,finale=0;
 function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;for(const k of[c,art]){k.width=W*d;k.height=H*d;k.getContext('2d').setTransform(d,0,0,d,0,0)}strokes.forEach(paint)}
@@ -33,12 +34,12 @@ function sound(){if(!ac||ac.currentTime-last<.09)return;last=ac.currentTime;cons
 function explode(s){const step=Math.max(1,Math.floor(s.p.length/9));s.p.filter((_,i)=>i%step==0).forEach((p,i)=>setTimeout(()=>boom(p[0],p[1],s.h,42),350+i*90))}
 c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);cur[e.pointerId]={h:Math.random()*360,p:[[e.clientX,e.clientY]]};paint(cur[e.pointerId])};
 c.onpointermove=e=>{const s=cur[e.pointerId];if(!s)return;const q=s.p[s.p.length-1];if(Math.hypot(e.clientX-q[0],e.clientY-q[1])<6)return;s.p.push([e.clientX,e.clientY]);paint({h:s.h,p:[q,[e.clientX,e.clientY]]})};
-c.onpointerup=c.onpointercancel=e=>{const s=cur[e.pointerId];if(!s)return;delete cur[e.pointerId];strokes.push(s);explode(s)};
-function targets(){const o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d');x.font=`900 ${Math.min(W*.36,H*.4)}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('2027',W/2,H/2);const d=x.getImageData(0,0,W,H).data,r=[],s=Math.max(4,Math.round(W/130));for(let j=0;j<H;j+=s)for(let i=0;i<W;i+=s)if(d[(j*W+i)*4+3]>128)r.push([i,j]);return r}
-function show(){if(finale)return;const src=strokes.flatMap(s=>s.p.map(p=>[p[0],p[1],s.h]));finale=performance.now();$('hint').textContent='שנה טובה! 🎆';
+c.onpointerup=c.onpointercancel=e=>{const s=cur[e.pointerId];if(!s)return;delete cur[e.pointerId];strokes.push(s);explode(s);net.send(s)};
+function targets(){const o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d'),big=Math.min(W*.34,H*.28),small=Math.min(W*.15,H*.11);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.direction='ltr';x.font=`900 ${big}px system-ui,sans-serif`;x.fillText('2027',W/2,H*.36);x.font=`900 ${small}px system-ui,sans-serif`;x.fillText('HAPPY',W/2,H*.36+big*.5+small*.7);x.fillText('NEW YEAR',W/2,H*.36+big*.5+small*1.8);const d=x.getImageData(0,0,W,H).data,r=[],s=Math.max(3,Math.round(W/150));for(let j=0;j<H;j+=s)for(let i=0;i<W;i+=s)if(d[(j*W+i)*4+3]>128)r.push([i,j]);return r}
+function show(){if(finale)return;const src=strokes.flatMap(s=>s.p.map(p=>[p[0],p[1],s.h]));finale=performance.now();$('hint').textContent='Happy New Year 2027 🎆';
 const dots=targets().map((t,i)=>{const s=src.length?src[i%src.length]:[Math.random()*W,H+20,Math.random()*360];return{x:s[0],y:s[1],tx:t[0],ty:t[1],h:s[2]}});finaleDots=dots;
 for(let i=0;i<24;i++)setTimeout(()=>boom(Math.random()*W,Math.random()*H*.65,Math.random()*360,90),i*380);
-setTimeout(()=>{finaleDots.forEach((p,i)=>i%5||boom(p.tx,p.ty,p.h,4));finaleDots=[];finale=0;$('hint').textContent='אפשר להמשיך לצייר'},11000)}
+setTimeout(()=>{finaleDots.forEach((p,i)=>i%5||boom(p.tx,p.ty,p.h,4));finaleDots=[];finale=0;$('hint').textContent=Date.now()>=target?'Happy New Year 2027 🎆':'אפשר להמשיך לצייר'},20000)}
 let finaleDots=[];
 function loop(){g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);g.globalAlpha=finale?.15:1;g.drawImage(art,0,0,W,H);g.globalAlpha=1;g.globalCompositeOperation='lighter';
 parts=parts.filter(p=>p.l>0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vx*=.98;p.vy=p.vy*.98+.035;p.l-=p.d;g.strokeStyle=`hsla(${p.h},100%,66%,${Math.max(p.l,0)})`;g.lineWidth=2.2;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*3,p.y-p.vy*3);g.stroke()}
@@ -46,12 +47,33 @@ for(const p of finaleDots){p.x+=(p.tx-p.x)*.035;p.y+=(p.ty-p.y)*.035;g.fillStyle
 requestAnimationFrame(loop)}
 const target=new Date(2027,0,1).getTime();let armed=Date.now()<target;
 function tick(){const s=Math.max(0,Math.ceil((target-Date.now())/1000)),z=n=>String(n).padStart(2,'0');$('count').textContent=s?`${z(s/3600|0)}:${z(s/60%60|0)}:${z(s%60)}`:'2027';if(!s&&armed){armed=false;finale=0;show()}}
-$('test').hidden=!new URLSearchParams(location.search).has('me');$('test').onclick=show;
+const me=new URLSearchParams(location.search).has('me');$('test').hidden=!me;$('test').onclick=show;
 $('snd').onclick=()=>{if(ac){ac.close();ac=null;$('snd').textContent='🔇 צליל'}else{ac=new(window.AudioContext||window.webkitAudioContext)();$('snd').textContent='🔊 צליל';sound()}};
-$('clear').onclick=()=>{strokes=[];parts=[];a.clearRect(0,0,W,H)};
+$('clear').onclick=()=>net.clear();
 $('save').onclick=()=>{const o=document.createElement('canvas');o.width=art.width;o.height=art.height;const x=o.getContext('2d');x.fillStyle='#070817';x.fillRect(0,0,o.width,o.height);x.drawImage(art,0,0);$('shot').querySelector('img').src=o.toDataURL();$('shot').style.display='flex'};
 $('close').onclick=()=>$('shot').style.display='none';
 addEventListener('resize',size);size();loop();tick();setInterval(tick,250);
+</script>
+<script type="module">
+const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+try{
+const [A,U,F,{firebaseConfig}]=await Promise.all([import(V+'app.js'),import(V+'auth.js'),import(V+'firestore.js'),import('../firebase-config.js')]);
+const app=A.initializeApp(firebaseConfig,'fireworks'),auth=U.getAuth(app),db=F.getFirestore(app);
+const state=F.doc(db,'fwState','main'),col=F.collection(db,'fwStrokes'),mine=new Set();
+let admin=false,locked=true,since=null,stopS=null,stopQ=null;
+const fail=e=>{console.warn(e);$('hint').textContent='אין שיתוף כרגע, מציירים לבד'};
+const ui=()=>{$('clear').hidden=!(admin||!locked);$('lock').hidden=!admin;$('lock').textContent=locked?'🔒 ניקוי נעול':'🔓 ניקוי פתוח';$('login').hidden=!me||admin};
+function listen(ms){if(ms===since)return;since=ms;stopQ?.();strokes=[];a.clearRect(0,0,W,H);let first=true;
+stopQ=F.onSnapshot(F.query(col,F.where('at','>',F.Timestamp.fromMillis(ms)),F.orderBy('at','desc'),F.limit(400)),q=>{
+q.docChanges().reverse().forEach(c=>{if(c.type!=='added')return;const d=c.doc.data(),p=[];for(let i=0;i<d.p.length;i+=2)p.push([d.p[i]/1000*W,d.p[i+1]/1000*H]);const s={h:d.h,p};strokes.push(s);paint(s);if(!first&&!mine.has(c.doc.id))explode(s)});first=false},fail)}
+net.send=s=>{if(!auth.currentUser)return;const step=Math.max(1,Math.ceil(s.p.length/200)),p=[];s.p.forEach((q,i)=>{if(i%step==0||i==s.p.length-1)p.push(Math.round(q[0]/W*1000),Math.round(q[1]/H*1000))});const r=F.doc(col);mine.add(r.id);F.setDoc(r,{h:Math.round(s.h),p,at:F.serverTimestamp()}).catch(fail)};
+net.clear=()=>{if(confirm('למחוק את הציור אצל כולם?'))F.setDoc(state,{clearedAt:F.serverTimestamp()},{merge:true}).catch(fail)};
+$('lock').onclick=()=>F.setDoc(state,{locked:!locked},{merge:true}).catch(fail);
+$('login').onclick=()=>U.signInWithPopup(auth,new U.GoogleAuthProvider()).catch(fail);
+U.onAuthStateChanged(auth,async u=>{if(!u){U.signInAnonymously(auth).catch(fail);return}
+admin=u.email==='rotemshosho@gmail.com';ui();stopS?.();since=null;
+stopS=F.onSnapshot(state,d=>{const x=d.data()||{};locked=x.locked!==false;ui();const c=x.clearedAt;if(c)listen(c.toMillis());else if(!d.metadata.hasPendingWrites)listen(0)},fail)});
+}catch(e){console.warn(e);document.getElementById('hint').textContent='אין שיתוף כרגע, מציירים לבד'}
 </script>
 </body>
 </html>
